@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Favorites - Smart Cane</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <header class="app-header">
+        <h1>Favorites</h1>
+        <button onclick="window.location.href='index.html'" class="back-btn" aria-label="Go Back">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+    </header>
+
+    <main id="favorites-list" class="list-container">
+        <!-- List Items will be generated here -->
+    </main>
+
+    <!-- 1. Generate Content First -->
+    <script type="module">
+        import Storage from './js/storage.js';
+        import TTS from './js/tts.js';
+
+        const listContainer = document.getElementById('favorites-list');
+
+        // Render Favorites
+        const favorites = Storage.getFavorites();
+
+        favorites.forEach((loc, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'list-item';
+
+            // Icon selection
+            let icon = 'fa-map-pin';
+            if (loc.type === 'home') icon = 'fa-house';
+            else if (loc.type === 'work') icon = 'fa-briefcase';
+            else if (loc.type === 'shop') icon = 'fa-cart-shopping';
+            else if (loc.type === 'medical') icon = 'fa-hospital';
+
+            btn.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${loc.name}</span>`;
+
+            // Interaction: Speak & Navigate to Map
+            btn.onclick = () => {
+                TTS.speak(`Navigating to ${loc.name}`, true);
+                setTimeout(() => {
+                    const lon = loc.lng || loc.lon; // Compatibility with both naming conventions
+                    window.location.href = `navigation.html?lat=${loc.lat}&lon=${lon}`;
+                }, 1500);
+            };
+
+            listContainer.appendChild(btn);
+        });
+    </script>
+
+    <!-- 2. Bootstrap App (Initializes Input, UI, Focus) -->
+    <script type="module" src="js/app.js"></script>
+</body>
+
+</html>

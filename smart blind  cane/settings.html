@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calibration - Smart Cane</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+    <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+    <style>
+        /* Specific styles for calibration controls */
+        .calibration-section {
+            background: #111;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #333;
+        }
+
+        .calibration-header {
+            color: var(--primary-text);
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 5px;
+        }
+
+        .control-group {
+            margin: 10px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        /* Accessible Sliders */
+        input[type=range] {
+            width: 100%;
+            height: 30px;
+            /* Large touch target */
+            accent-color: var(--primary-text);
+        }
+
+        /* Radio Buttons */
+        .radio-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        .radio-opt {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #222;
+            padding: 10px;
+            border-radius: 5px;
+            border: 2px solid transparent;
+        }
+
+        .radio-opt.selected {
+            border-color: var(--primary-text);
+        }
+
+        /* Caretaker Dashboard Refinements */
+        .caretaker-input {
+            width: 100% !important;
+            background: #222 !important;
+            border: 2px solid #555 !important;
+            padding: 15px !important;
+            border-radius: 10px !important;
+            color: white !important;
+            margin: 15px 0 !important;
+            font-size: 1.2rem !important;
+            display: block !important;
+        }
+
+        .admin-item {
+            background: #222;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 1px solid #333;
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #444;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .action-btn.edit {
+            color: var(--primary-text);
+        }
+
+        .action-btn.delete {
+            color: #ff4747;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="app-header">
+        <h1>Calibration</h1>
+        <button onclick="window.location.href='index.html'" class="back-btn" aria-label="Go Back">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+    </header>
+
+    <main class="list-container">
+
+        <!-- 0. Caretaker Mode Unlock -->
+        <div class="calibration-section" style="border-color: var(--accent-color);">
+            <h2 class="calibration-header">Security</h2>
+            <button id="btn-caretaker-unlock" class="list-item"
+                style="background: rgba(0, 122, 255, 0.2); color: #007aff;" onclick="unlockCaretaker()">
+                <i class="fa-solid fa-lock"></i> CLICK TO UNLOCK CARETAKER
+            </button>
+        </div>
+
+        <div id="caretaker-section" style="display: none;">
+            <!-- Saved Locations List -->
+            <div class="calibration-section">
+                <h2 class="calibration-header">Saved Locations (Caretaker)</h2>
+                <div id="fav-list-admin" style="margin-bottom: 20px;"></div>
+
+                <!-- Dedicated Add Section -->
+                <h2 class="calibration-header" style="color: var(--focus-border);">
+                    <i class="fa-solid fa-plus"></i> Add New Location
+                </h2>
+
+                <div
+                    style="background: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 10px; border: 1px dashed #555;">
+                    <div id="picker-map" style="height: 200px; border-radius: 8px; margin-bottom: 15px; display: none;">
+                    </div>
+
+                    <label style="font-size: 0.9rem; opacity: 0.8;">1. Destination Name:</label>
+                    <input type="text" id="new-fav-name" class="caretaker-input"
+                        placeholder="e.g. Home, Park, Pharmacy">
+
+                    <label style="font-size: 0.9rem; opacity: 0.8;">2. Pick the spot:</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0;">
+                        <button class="action-btn" onclick="pickOnMap()" style="padding: 15px; background: #333;">
+                            <i class="fa-solid fa-map-location-dot"></i> Pick on Map
+                        </button>
+                        <button class="action-btn" onclick="saveCurrentGPS()" style="padding: 15px; background: #333;">
+                            <i class="fa-solid fa-location-crosshairs"></i> Use Current Location
+                        </button>
+                    </div>
+
+                    <button id="btn-add-fav" class="list-item"
+                        style="background: var(--primary-text); color: black; border: none; margin-top: 15px; font-weight: bold; display: none;"
+                        onclick="confirmAddFavorite()">
+                        <i class="fa-solid fa-circle-check"></i> SAVE TO FAVORITES
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- A. Feedback Mode -->
+        <div class="calibration-section">
+            <h2 class="calibration-header">Feedback Mode</h2>
+            <div class="radio-group">
+                <button class="radio-opt list-item" onclick="setMode('BEEP', event)">
+                    <i class="fa-solid fa-volume-high"></i> Beeper
+                </button>
+                <button class="radio-opt list-item" onclick="setMode('VIB', event)">
+                    <i class="fa-solid fa-mobile-screen"></i> Vibrate
+                </button>
+                <button class="radio-opt list-item" onclick="setMode('BOTH', event)">
+                    <i class="fa-solid fa-bell"></i> Both
+                </button>
+            </div>
+        </div>
+
+        <!-- B. Vibration Power -->
+        <div class="calibration-section">
+            <h2 class="calibration-header">Vibration Strength</h2>
+            <div class="control-group">
+                <label id="lbl-vib">PWM: 180</label>
+                <input type="range" id="vib-slider" min="0" max="255" value="180" class="list-item"
+                    oninput="updateVib(this.value)" onchange="sendVib()" aria-labelledby="lbl-vib">
+            </div>
+            <button class="list-item" onclick="testVib()">Test Vibration</button>
+        </div>
+
+        <!-- C. Beeper Config -->
+        <div class="calibration-section">
+            <h2 class="calibration-header">Beeper Frequency</h2>
+            <div class="control-group">
+                <label id="lbl-beep">Freq: 1200Hz</label>
+                <input type="range" id="beep-slider" min="100" max="4000" value="1200" class="list-item"
+                    oninput="updateBeep(this.value)" onchange="sendBeep()" aria-labelledby="lbl-beep">
+            </div>
+            <button class="list-item" onclick="togglePulse()">Toggle Pulse/Cont</button>
+        </div>
+
+        <!-- D. Profiles -->
+        <div class="calibration-section">
+            <h2 class="calibration-header">Profiles</h2>
+            <div class="radio-group" style="flex-direction: column;">
+                <button class="list-item" onclick="applyProfile('INDOOR')">Indoor (Low)</button>
+                <button class="list-item" onclick="applyProfile('OUTDOOR')">Outdoor (High)</button>
+            </div>
+        </div>
+
+        <!-- Reconnect -->
+        <button class="list-item" onclick="reconnect()">
+            <i class="fa-brands fa-bluetooth"></i> Reconnect Cane
+        </button>
+
+    </main>
+
+    <!-- Ultra-reliable global scripts -->
+    <script>
+        window.unlockCaretaker = function () {
+            console.log("Caretaker unlock clicked");
+            const section = document.getElementById('caretaker-section');
+            const btn = document.getElementById('btn-caretaker-unlock');
+            if (section && btn) {
+                section.style.display = 'block';
+                btn.innerHTML = '<i class="fa-solid fa-unlock"></i> CARETAKER MODE UNLOCKED';
+                btn.style.background = 'rgba(76, 175, 80, 0.4)';
+                btn.style.color = '#4caf50';
+
+                // Try to trigger TTS if module is ready
+                if (window.speechSynthesis) {
+                    const utterance = new SpeechSynthesisUtterance("Caretaker mode unlocked.");
+                    window.speechSynthesis.speak(utterance);
+                }
+
+                // Try to render favorites if the module function is exposed
+                if (window.renderAdminFavorites) {
+                    window.renderAdminFavorites();
+                }
+            } else {
+                alert("Critical Error: UI elements missing");
+            }
+        };
+    </script>
+
+    <script type="module">
+        import TTS from './js/tts.js';
+        import BLE from './js/ble.js';
+        import Storage from './js/storage.js';
+        import GPS from './js/gps.js';
+
+        // Initialized via global script above
+
+        // --- Saved Locations Management ---
+        window.renderAdminFavorites = () => {
+            const list = document.getElementById('fav-list-admin');
+            list.innerHTML = '';
+            const favorites = Storage.getFavorites();
+
+            favorites.forEach((fav, index) => {
+                const item = document.createElement('div');
+                item.className = 'admin-item';
+                item.style.justifyContent = 'space-between';
+                item.style.display = 'flex';
+                item.style.alignItems = 'center';
+
+                item.innerHTML = `
+                    <div style="display: flex; flex-direction: column; gap: 5px;">
+                        <span style="font-weight: bold; color: var(--primary-text); font-size: 1.1rem;">${fav.name}</span>
+                        <span style="font-size: 0.8rem; opacity: 0.6; color: #fff;">${fav.lat.toFixed(4)}, ${fav.lng.toFixed(4)}</span>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="action-btn edit" onclick="editFavoriteName(${index}, '${fav.name}')">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button class="action-btn delete" onclick="deleteFavorite(${index})">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        };
+
+        window.editFavoriteName = (index, currentName) => {
+            const newName = prompt("Rename location:", currentName);
+            if (newName && newName !== currentName) {
+                Storage.renameFavorite(index, newName);
+                renderAdminFavorites();
+                TTS.speak("Location renamed.");
+            }
+        };
+
+        window.deleteFavorite = (index) => {
+            if (confirm("Delete this favorite?")) {
+                Storage.removeFavorite(index);
+                renderAdminFavorites();
+                TTS.speak("Location deleted.");
+            }
+        };
+
+        // --- Map Picker Logic ---
+        let pickerMap, pickerMarker;
+        let selectedCoords = null;
+
+        window.pickOnMap = () => {
+            const mapDiv = document.getElementById('picker-map');
+            mapDiv.style.display = 'block';
+
+            if (!pickerMap) {
+                pickerMap = new maplibregl.Map({
+                    container: 'picker-map',
+                    style: 'https://demotiles.maplibre.org/style.json',
+                    center: [90.4125, 23.8103],
+                    zoom: 12
+                });
+
+                pickerMap.on('click', (e) => {
+                    selectedCoords = e.lngLat;
+                    if (pickerMarker) pickerMarker.remove();
+                    pickerMarker = new maplibregl.Marker().setLngLat(selectedCoords).addTo(pickerMap);
+
+                    const btnSave = document.getElementById('btn-add-fav');
+                    btnSave.style.display = 'block';
+                    btnSave.innerHTML = '<i class="fa-solid fa-circle-check"></i> SAVE TO FAVORITES (LOCATION PICKED)';
+                });
+            }
+        };
+
+        window.saveCurrentGPS = async () => {
+            TTS.speak("Getting current location...");
+            try {
+                const pos = await GPS.getCurrentLocation();
+                selectedCoords = { lng: pos.coords.longitude, lat: pos.coords.latitude };
+                TTS.speak("Location captured. Enter a name and save.");
+
+                const btnSave = document.getElementById('btn-add-fav');
+                btnSave.style.display = 'block';
+                btnSave.innerHTML = '<i class="fa-solid fa-circle-check"></i> SAVE TO FAVORITES (CURRENT GPS CAPTURED)';
+            } catch (e) {
+                TTS.speak("GPS failed.");
+            }
+        };
+
+        window.confirmAddFavorite = () => {
+            const name = document.getElementById('new-fav-name').value;
+            if (!name) {
+                TTS.speak("Please enter a name.");
+                return;
+            }
+            if (!selectedCoords) return;
+
+            Storage.saveFavorite({
+                name: name,
+                lat: selectedCoords.lat,
+                lng: selectedCoords.lng,
+                type: 'custom'
+            });
+
+            document.getElementById('new-fav-name').value = '';
+            const btnSave = document.getElementById('btn-add-fav');
+            btnSave.style.display = 'none';
+            btnSave.innerHTML = '<i class="fa-solid fa-circle-check"></i> SAVE TO FAVORITES';
+            renderAdminFavorites();
+            TTS.speak("Location saved.");
+        };
+
+        // --- Existing Settings Logic ---
+
+        window.setMode = (mode, event) => {
+            TTS.speak(`Mode ${mode}`, true);
+            sendBLE(`MODE:${mode}`);
+            localStorage.setItem('cane_mode', mode);
+
+            // Visual Update
+            document.querySelectorAll('.radio-opt').forEach(el => el.classList.remove('selected'));
+            if (event) event.currentTarget.classList.add('selected');
+        };
+
+        window.updateVib = (val) => {
+            document.getElementById('lbl-vib').innerText = `PWM: ${val}`;
+        };
+        window.sendVib = () => {
+            const val = document.getElementById('vib-slider').value;
+            // Send immediately on release
+            sendBLE(`VIB:${val}`);
+            TTS.speak(`Vibration ${val}`);
+        };
+        window.testVib = () => {
+            TTS.speak("Testing Vibration");
+            sendBLE(`VIB:TEST`);
+        };
+
+        window.updateBeep = (val) => {
+            document.getElementById('lbl-beep').innerText = `Freq: ${val}Hz`;
+        };
+        window.sendBeep = () => {
+            const val = document.getElementById('beep-slider').value;
+            sendBLE(`BEEP:${val}`);
+            TTS.speak(`${val} Hertz`);
+        };
+
+        let pulseMode = true;
+        window.togglePulse = () => {
+            pulseMode = !pulseMode;
+            TTS.speak(pulseMode ? "Pulse Mode" : "Continuous Mode");
+            sendBLE(pulseMode ? "BEEP:PULSE" : "BEEP:CONT");
+        };
+
+        window.applyProfile = (prof) => {
+            TTS.speak(`Applying ${prof} profile`);
+            if (prof === 'INDOOR') {
+                sendBLE('VIB:100');
+                sendBLE('BEEP:800');
+            } else { // OUTDOOR
+                sendBLE('VIB:255');
+                sendBLE('BEEP:2000');
+            }
+        };
+
+        window.reconnect = async () => {
+            TTS.speak("Scanning...");
+            await BLE.connect(); // This will try to create a NEW connection
+        };
+
+        function sendBLE(cmd) {
+            console.log("Sending Command:", cmd);
+            if (BLE.isConnected) {
+                BLE.sendCommand(cmd);
+            } else {
+                console.warn("BLE Not Connected (Page Reloaded?)");
+                // In a real multi-page app without SPA, this is expected to fail unless matched
+            }
+        }
+
+        // Initialize Page
+        (function initSettings() {
+            const lastId = localStorage.getItem('lastCaneId');
+            const btnReconnect = document.querySelector('button[onclick="reconnect()"]');
+
+            if (lastId && !BLE.isConnected) {
+                // Auto-Prompt Logic
+                setTimeout(() => {
+                    TTS.speak("Settings page. Cane connection required. Double tap below to reconnect.", true);
+                    if (btnReconnect) {
+                        btnReconnect.focus();
+                        btnReconnect.classList.add('focused'); // Ensure visual focus style
+                    }
+                }, 800);
+            }
+        })();
+    </script>
+    <script type="module" src="js/app.js"></script>
+</body>
+
+</html>

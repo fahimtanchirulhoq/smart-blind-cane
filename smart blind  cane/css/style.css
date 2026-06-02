@@ -1,0 +1,181 @@
+:root {
+    --primary-bg: #000000;
+    --primary-text: #FFD700;
+    /* High Contrast Yellow */
+    --accent-color: #FFFFFF;
+    --focus-border: #00FF00;
+    --danger-color: #FF0000;
+    --card-bg: #1a1a1a;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--primary-bg);
+    color: var(--primary-text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    /* Prevent scrolling, gesture only */
+}
+
+/* Header */
+.app-header {
+    height: 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 20px;
+    border-bottom: 2px solid var(--card-bg);
+}
+
+.icon-btn {
+    background: none;
+    border: 2px solid transparent;
+    color: var(--primary-text);
+    font-size: 1.5rem;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.icon-btn.focused {
+    border-color: var(--focus-border);
+    background: #333;
+}
+
+.status-badge {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    color: var(--danger-color);
+}
+
+.status-badge.connected {
+    color: var(--focus-border);
+}
+
+/* Grid Layout */
+.grid-container {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 10px;
+    padding: 10px;
+}
+
+.grid-btn {
+    background: var(--card-bg);
+    border: 3px solid transparent;
+    border-radius: 15px;
+    color: var(--accent-color);
+    font-size: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.grid-btn i {
+    font-size: 3rem;
+    color: var(--primary-text);
+}
+
+/* Focus State (Critical for Navigation) */
+.grid-btn.focused {
+    border-color: var(--primary-text);
+    background: #333;
+    transform: scale(0.98);
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+}
+
+/* Active State (Tap) */
+.grid-btn.active {
+    background: var(--primary-text);
+    color: #000;
+}
+
+.grid-btn.active i {
+    color: #000;
+}
+
+/* SOS Footer */
+.sos-footer {
+    height: 80px;
+    padding: 10px;
+    background: #000;
+}
+
+.sos-btn {
+    width: 100%;
+    height: 100%;
+    background: var(--danger-color);
+    color: white;
+    font-weight: bold;
+    font-size: 2rem;
+    border: none;
+    border-radius: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.sos-btn:active {
+    opacity: 0.8;
+}
+
+/* List Views (Favorites, Settings) */
+.list-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    gap: 15px;
+    overflow-y: auto;
+}
+
+.list-item {
+    background: var(--card-bg);
+    border: 3px solid transparent;
+    border-radius: 10px;
+    padding: 20px;
+    color: #fff;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+}
+
+.list-item.focused {
+    border-color: var(--primary-text);
+    background: #333;
+    transform: scale(0.98);
+}
+
+.list-item i {
+    width: 40px;
+    text-align: center;
+    color: var(--primary-text);
+}
+
+.back-btn {
+    background: none;
+    border: none;
+    color: var(--primary-text);
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 10px;
+}

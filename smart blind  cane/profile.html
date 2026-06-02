@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Profile - Smart Cane</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .stat-card {
+            background: #222;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-val {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        h2 {
+            border-bottom: 1px solid #444;
+            padding-bottom: 5px;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+
+<body>
+    <header class="app-header">
+        <h1>My Profile</h1>
+        <button onclick="window.location.href='index.html'" class="back-btn" aria-label="Go Back">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+    </header>
+
+    <main class="list-container">
+
+        <!-- 1. Usage Stats -->
+        <h2 aria-label="Usage Stats">Stats</h2>
+        <div class="stat-card">
+            <span><i class="fa-solid fa-clock"></i> Time Active</span>
+            <span id="stat-time" class="stat-val">0h</span>
+        </div>
+        <div class="stat-card">
+            <span><i class="fa-solid fa-shield-halved"></i> Hazards Avoided</span>
+            <span id="stat-hazards" class="stat-val">0</span>
+        </div>
+
+        <!-- 2. Safe Zone -->
+        <h2 aria-label="Safe Zone Settings">Safe Zone</h2>
+        <div class="input-group">
+            <label id="lbl-radius">Safety Radius: 1.0 km</label>
+            <input type="range" id="radius-slider" min="500" max="2500" step="100" value="1000"
+                oninput="updateRadius(this.value)" onchange="saveRadius()">
+            <button class="list-item" onclick="setHomeLocation()">
+                <i class="fa-solid fa-house-signal"></i> Set Current as Home
+            </button>
+        </div>
+
+        <!-- 3. Emergency Contact -->
+        <h2 aria-label="Emergency Contact">Emergency Contact</h2>
+        <div class="input-group">
+            <label>SOS Phone Number</label>
+            <input type="tel" id="sos-phone" placeholder="+1234567890" onchange="saveContact()">
+        </div>
+
+        <!-- 4. Health ID -->
+        <h2 aria-label="Medical ID">Health ID</h2>
+        <div class="input-group">
+            <label>Medical Notes (Lock Screen)</label>
+            <textarea id="medical-notes" rows="3" placeholder="Diabetic, Blood Type A+..."
+                onchange="saveMedical()"></textarea>
+        </div>
+
+    </main>
+
+    <script type="module" src="js/app.js"></script>
+    <script type="module" src="js/profile.js"></script>
+    <script type="module">
+        // Bridge for inline handlers to module functions
+        import { ProfileBridge } from './js/profile.js';
+
+        window.updateRadius = (val) => {
+            const km = (val / 1000).toFixed(1);
+            document.getElementById('lbl-radius').innerText = `Safety Radius: ${km} km`;
+        };
+
+        window.saveRadius = () => ProfileBridge.saveRadius(document.getElementById('radius-slider').value);
+        window.setHomeLocation = () => ProfileBridge.setHome();
+        window.saveContact = () => ProfileBridge.saveContact(document.getElementById('sos-phone').value);
+        window.saveMedical = () => ProfileBridge.saveMedical(document.getElementById('medical-notes').value);
+    </script>
+</body>
+
+</html>

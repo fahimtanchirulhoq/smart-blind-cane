@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Navigation - Smart Cane</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+    <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background: black;
+        }
+
+        .app-header {
+            flex-shrink: 0;
+        }
+
+        #map {
+            flex-grow: 1;
+            width: 100%;
+        }
+
+        .nav-overlay {
+            position: absolute;
+            bottom: 30px;
+            left: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        /* Fallback internal glass if style.css append failed */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="app-header" style="margin: 10px;">
+        <h1 style="color: var(--primary-color);">Navigation</h1>
+        <button onclick="window.history.back()" class="icon-btn" aria-label="Go Back">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+    </header>
+
+    <main id="map"></main>
+
+    <div class="nav-overlay">
+        <div class="glass-panel">
+            <div id="instruction" class="instruction-text"
+                style="font-size: 1.5rem; color: #f7d117; font-weight: 800; margin-bottom: 5px;">Calculating...</div>
+            <div id="distance" class="distance-text" style="color: white; opacity: 0.8;">Fetching route</div>
+            <button id="btn-stop" class="big-button"
+                style="margin-top: 15px; background: #ff4747; color: white; border: none;">STOP NAVIGATION</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import Navigation from './js/navigation.js';
+        import GPS from './js/gps.js';
+
+        // Get coordinates from URL or fallback
+        const urlParams = new URLSearchParams(window.location.search);
+        const lat = parseFloat(urlParams.get('lat')) || 23.8103;
+        const lon = parseFloat(urlParams.get('lon')) || 90.4125;
+
+        Navigation.init('map');
+
+        // Start Navigation
+        setTimeout(() => {
+            Navigation.startNavigation(lat, lon);
+        }, 1000);
+
+        document.getElementById('btn-stop').onclick = () => {
+            Navigation.stopNavigation();
+            window.history.back();
+        };
+
+        // Update UI logic (visual sync)
+        setInterval(() => {
+            if (Navigation.isNavigating) {
+                document.getElementById('instruction').innerText = Navigation.currentInstruction;
+                document.getElementById('distance').innerText = Navigation.currentDistance;
+            }
+        }, 1000);
+    </script>
+</body>
+
+</html>
